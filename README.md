@@ -1,11 +1,14 @@
 # laravel-go-copilot
 
-GitHub Copilot as an AI text provider for
+GitHub Copilot as an AI text and classification provider for
 [Laravel for Go](https://laravel.com/go), built on the
 [official Copilot SDK for Go](https://github.com/microsoft/copilot-sdk).
 Select it with `AI_PROVIDER=copilot` and use the usual Laravel AI API:
 text generation, streaming, and tool calls (executed by the Laravel
-agent loop, not inside the Copilot session).
+agent loop, not inside the Copilot session). Classification
+(boolean / choice / score questions, via the sessionless
+`decisions.ask`) is selected with
+`AI_CLASSIFICATION_PROVIDER=copilot`; one registration serves both.
 
 Usage consumes your Copilot subscription's AI credits, the same pool
 as the Copilot CLI. There is no API key; authentication is a GitHub
@@ -50,7 +53,8 @@ func Options() laravel.Options {
 }
 ```
 
-Then set `AI_PROVIDER=copilot` in `.env`.
+Then set `AI_PROVIDER=copilot` in `.env` (and
+`AI_CLASSIFICATION_PROVIDER=copilot` for classification).
 
 ## Configuration
 
@@ -60,6 +64,7 @@ Then set `AI_PROVIDER=copilot` in `.env`.
 | `COPILOT_MODEL` | Balanced / default tier model | `auto` |
 | `COPILOT_MODEL_CHEAPEST` | Cheapest tier model | `gpt-6-luna` |
 | `COPILOT_MODEL_SMARTEST` | Smartest tier model | `gpt-6.2-astra` |
+| `COPILOT_CLASSIFICATION_MODEL` | Default decision model | `gpt-6-luna-decisions` |
 | `COPILOT_CONNECTION` | `stdio`, `inprocess`, or `tcp` | `stdio` |
 | `COPILOT_BASE_DIRECTORY` | Runtime session state directory | under the OS temp directory |
 | `COPILOT_TCP_HOST` / `COPILOT_TCP_PORT` | Runtime address for `tcp` | `127.0.0.1` / — |
@@ -98,8 +103,11 @@ Notes and current limitations:
 - Temperature, top-p, seed, and stop sequences are not supported by
   the runtime and are ignored. Reasoning effort and structured
   output schemas are passed through.
-- Classification (`AI_CLASSIFICATION_PROVIDER=copilot`, via
-  `decisions.ask`) is planned but not implemented yet.
+- Classification attachments are not supported and are rejected
+  with an explicit error. A question the decision model refuses is
+  omitted from the answers, so check for missing keys. Provider
+  options `selectionId`, `gitHubToken`, and `purpose` are forwarded
+  to `decisions.ask`; headers have no counterpart and are ignored.
 
 ## Development
 

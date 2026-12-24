@@ -14,6 +14,7 @@ import (
 // Tests substitute a fake; CI never touches a real runtime.
 type runner interface {
 	run(ctx context.Context, req runRequest, onEvent func(stepEvent)) (runResult, error)
+	ask(ctx context.Context, req *rpc.DecisionsAskRequest) (*rpc.DecisionsAskResult, error)
 }
 
 type runRequest struct {
@@ -226,6 +227,19 @@ func (r *sdkRunner) run(ctx context.Context, req runRequest, onEvent func(stepEv
 			}
 			result.toolCalls = toolCallsFromRequests(requests)
 		}
+	}
+	return result, nil
+}
+
+// ask runs a sessionless decisions.ask request on the shared client.
+func (r *sdkRunner) ask(ctx context.Context, req *rpc.DecisionsAskRequest) (*rpc.DecisionsAskResult, error) {
+	client, err := r.ensureClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	result, err := client.Decisions().Ask(ctx, req)
+	if err != nil {
+		return nil, convertDecisionError(err)
 	}
 	return result, nil
 }

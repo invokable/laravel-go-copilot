@@ -22,12 +22,13 @@ import (
 func integrationProvider(t *testing.T) *provider {
 	t.Helper()
 	o := Options{
-		Model:         "gpt-6-luna",
-		CheapestModel: "gpt-6-luna",
-		SmartestModel: "gpt-6-luna",
-		Connection:    Connection(os.Getenv("COPILOT_CONNECTION")),
-		BaseDirectory: t.TempDir(),
-		CLIPath:       os.Getenv("COPILOT_CLI_PATH"),
+		Model:               "gpt-6-luna",
+		CheapestModel:       "gpt-6-luna",
+		SmartestModel:       "gpt-6-luna",
+		ClassificationModel: "gpt-6-luna-decisions",
+		Connection:          Connection(os.Getenv("COPILOT_CONNECTION")),
+		BaseDirectory:       t.TempDir(),
+		CLIPath:             os.Getenv("COPILOT_CLI_PATH"),
 	}
 	if o.Connection == "" {
 		o.Connection = ConnectionStdio
@@ -114,4 +115,37 @@ func TestIntegrationStream(t *testing.T) {
 	if !strings.Contains(text.String(), "5") {
 		t.Errorf("streamed = %q", text.String())
 	}
+}
+
+func TestIntegrationClassify(t *testing.T) {
+	p := integrationProvider(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	resp, err := p.Classify(ctx, ai.ClassificationRequest{
+		Model: p.DefaultClassificationModel(),
+		Input: ai.ClassificationInput{Text: "The production server is down and customers cannot log in."},
+		Questions: []ai.Question{
+			ai.BooleanQuestion("urgent", "Is this urgent?"),
+			ai.ChoiceQuestion("team", "Which team should handle this?",
+				ai.Option("platform"), ai.Option("billing")),
+			ai.ScoreQuestion("severity", "How severe is this?", "low", "medium", "high"),
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	urgent, err := resp.Answers.Boolean("urgent")
+	if err != nil || !urgent.IsTrue() {
+		t.Errorf("urgent = %+v, %v", urgent, err)
+	}
+	team, err := resp.Answers.Choice("team")
+	if err != nil || team.Choice != "platform" {
+		t.Errorf("team = %+v, %v", team, err)
+	}
+	severity, err := resp.Answers.Score("severity")
+	if err != nil || severity.Score <= 1 {
+		t.Errorf("severity = %+v, %v", severity, err)
+	}
+	t.Logf("model=%s usage=%+v urgent=%.2f team=%s severity=%.2f",
+		resp.Model, resp.Usage, urgent.Probability, team.Choice, severity.Score)
 }
