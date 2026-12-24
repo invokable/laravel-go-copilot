@@ -18,6 +18,15 @@ type fakeRunner struct {
 	err    error
 	events []stepEvent
 	last   runRequest
+
+	askResult *rpc.DecisionsAskResult
+	askErr    error
+	lastAsk   *rpc.DecisionsAskRequest
+}
+
+func (f *fakeRunner) ask(ctx context.Context, req *rpc.DecisionsAskRequest) (*rpc.DecisionsAskResult, error) {
+	f.lastAsk = req
+	return f.askResult, f.askErr
 }
 
 func (f *fakeRunner) run(ctx context.Context, req runRequest, onEvent func(stepEvent)) (runResult, error) {
@@ -32,7 +41,7 @@ func (f *fakeRunner) run(ctx context.Context, req runRequest, onEvent func(stepE
 
 func testProvider(fake *fakeRunner) *provider {
 	return &provider{
-		options: Options{Model: "auto", CheapestModel: "gpt-6-luna", SmartestModel: "gpt-6.2-astra"},
+		options: Options{Model: "auto", CheapestModel: "gpt-6-luna", SmartestModel: "gpt-6.2-astra", ClassificationModel: "gpt-6-luna-decisions"},
 		runner:  fake,
 	}
 }

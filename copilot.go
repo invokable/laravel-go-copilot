@@ -1,5 +1,6 @@
-// Package copilot adds GitHub Copilot as an AI text provider for a
-// Laravel for Go application, built on the official Copilot SDK for Go
+// Package copilot adds GitHub Copilot as an AI text and
+// classification provider for a Laravel for Go application, built on
+// the official Copilot SDK for Go
 // (github.com/microsoft/copilot-sdk/go/v2).
 //
 // Install it in bootstrap/app.go:
@@ -9,7 +10,9 @@
 //		// ...
 //	}
 //
-// Then select it with AI_PROVIDER=copilot. Authentication uses a GitHub
+// Then select it with AI_PROVIDER=copilot for text generation and
+// AI_CLASSIFICATION_PROVIDER=copilot for classification; one
+// registration serves both. Authentication uses a GitHub
 // token (COPILOT_GITHUB_TOKEN) or the Copilot CLI login, not an API key,
 // and usage consumes the Copilot subscription's AI credits, the same
 // pool as the Copilot CLI.
@@ -66,6 +69,9 @@ type Options struct {
 	Model         string
 	CheapestModel string
 	SmartestModel string
+	// ClassificationModel is the default decision model. Empty uses
+	// COPILOT_CLASSIFICATION_MODEL, then gpt-6-luna-decisions.
+	ClassificationModel string
 }
 
 // Option configures the package; see the With* functions.
@@ -89,6 +95,11 @@ func WithModels(model, cheapest, smartest string) Option {
 	return func(o *Options) {
 		o.Model, o.CheapestModel, o.SmartestModel = model, cheapest, smartest
 	}
+}
+
+// WithClassificationModel overrides the default decision model.
+func WithClassificationModel(model string) Option {
+	return func(o *Options) { o.ClassificationModel = model }
 }
 
 // Package registers the Copilot AI provider. Install it with
@@ -135,6 +146,9 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	}
 	if o.SmartestModel == "" {
 		o.SmartestModel = env.String("COPILOT_MODEL_SMARTEST", "gpt-6.2-astra")
+	}
+	if o.ClassificationModel == "" {
+		o.ClassificationModel = env.String("COPILOT_CLASSIFICATION_MODEL", "gpt-6-luna-decisions")
 	}
 	app.AIProvider("copilot", &provider{options: o, runner: newSDKRunner(o)})
 	return nil

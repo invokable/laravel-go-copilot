@@ -1,9 +1,11 @@
 package copilot
 
 import (
+	"errors"
 	"strings"
 	"time"
 
+	sdk "github.com/microsoft/copilot-sdk/go/v2"
 	"github.com/microsoft/copilot-sdk/go/v2/rpc"
 	"go.laravel.com/ai"
 )
@@ -53,5 +55,36 @@ func convertError(err error) error {
 		return &ai.InsufficientCreditsError{Provider: "copilot", Message: msg}
 	default:
 		return &ai.ProviderError{Provider: "copilot", Message: msg, Retryable: true, Err: err}
+	}
+}
+
+// convertDecisionError maps a decisions.ask failure to the Laravel AI
+// error types, branching on DecisionError.Kind so failover chains
+// react the same as with built-in classification providers.
+func convertDecisionError(err error) error {
+	var de *sdk.DecisionError
+	if !errors.As(err, &de) {
+		return convertError(err)
+	}
+	status := 0
+	if de.Data.StatusCode != nil {
+		status = int(*de.Data.StatusCode)
+	}
+	switch de.Kind {
+	case rpc.DecisionErrorKindRateLimited:
+		e := &ai.RateLimitedError{Provider: "copilot", Message: de.Error()}
+		if de.Data.RetryAfterMs != nil && *de.Data.RetryAfterMs > 0 {
+			e.RetryAfter = time.Duration(*de.Data.RetryAfterMs) * time.Millisecond
+		}
+		return e
+	case rpc.DecisionErrorKindOverloaded:
+		return &ai.OverloadedError{Provider: "copilot", Status: status, Message: de.Error()}
+	case rpc.DecisionErrorKindTimeout, rpc.DecisionErrorKindUnavailable, rpc.DecisionErrorKindUpstreamProtocol:
+		return &ai.ProviderError{Provider: "copilot", Status: status, Code: string(de.Kind), Message: de.Error(), Retryable: true, Err: err}
+	default:
+		// invalidRequest, tooLarge, noModel, notEnabled, and
+		// unauthenticated will not succeed on another provider
+		// attempt with the same request, so do not fail over.
+		return &ai.ProviderError{Provider: "copilot", Status: status, Code: string(de.Kind), Message: de.Error(), Retryable: false, Err: err}
 	}
 }

@@ -9,9 +9,10 @@ import (
 	"go.laravel.com/ai"
 )
 
-// provider implements ai.TextProvider. Classification support
-// (decisions.ask) is planned on this same type so one registration
-// serves both AI_PROVIDER and AI_CLASSIFICATION_PROVIDER.
+// provider implements ai.TextProvider and ai.ClassificationProvider
+// (decisions.ask, see classify.go) on the same type, so one
+// registration serves both AI_PROVIDER and
+// AI_CLASSIFICATION_PROVIDER.
 type provider struct {
 	options Options
 	runner  runner
