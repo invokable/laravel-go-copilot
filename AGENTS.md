@@ -4,7 +4,8 @@ Laravel for Go 向けに、公式Copilot SDK（microsoft/copilot-sdk Go版）を
 
 ## まず読むもの
 
-- 公式ドキュメント: [laravel/go-framework の docs/ai.md](https://github.com/laravel/go-framework/blob/0.x/docs/ai.md)（`0.x` ブランチ）。プロバイダーの仕組み、モデルティア、ツール、ストリーミングはここが正です。型の詳細は `go.laravel.com/ai` パッケージ（provider.go / message.go / tool.go / errors.go）。
+- スキル: [.agents/skills/developing-laravel-go-packages/SKILL.md](.agents/skills/developing-laravel-go-packages/SKILL.md)。フレームワークAPIを使う前に必ず読み、案内に従って同梱ドキュメント（依存バージョンと一致する公式ガイド一式）を探すこと。依存パッケージのソースコードを直接読むのは、ドキュメントで確認できない場合の最後の手段とする。
+- 主に読むガイド: 同梱ドキュメントの `ai.md`（あわせて `packages.md`、`configuration.md`、`testing.md`）。プロバイダーの仕組み、モデルティア、ツール、ストリーミングはここが正。型の詳細は同梱ドキュメントで確認できない場合のみ `go.laravel.com/ai` パッケージ（provider.go / message.go / tool.go / errors.go）を読む。日本語版は https://kawax.biz/jp/go/ai 。食い違ったら同梱版が正。
 - 公式Copilot SDK: https://github.com/microsoft/copilot-sdk （Go版は `go/`、バージョンは go.mod でピン）。bundler・接続方式・認証の仕様はSDKのREADMEが正です。
 - 既存コード: `copilot.go`（登録・環境変数）、`provider.go`（ai.TextProvider実装）、`classify.go`（ai.ClassificationProvider実装、decisions.ask変換）、`session.go`（SDKラッパー、内部interface `runner`）、`convert.go`（履歴・ツール変換）、`errors.go`（エラー変換）。
 
